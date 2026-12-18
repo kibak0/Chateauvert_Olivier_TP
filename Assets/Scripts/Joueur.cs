@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,9 +12,6 @@ public class Joueur : MonoBehaviour
     [SerializeField] private float vitesseChargement = 8f;
     [SerializeField] private float forceMaximale = 10f;
 
-    [Header("Physique")]
-    [SerializeField] private float seuilArret = 0.01f;
-
     [Header("Commandes")]
     [SerializeField] private InputActionReference actionRotation;
     [SerializeField] private InputActionReference actionTir;
@@ -25,154 +21,99 @@ public class Joueur : MonoBehaviour
     [SerializeField] private GameObject pivotQueue;
     [SerializeField] private GameObject meshQueue;
 
-    private Rigidbody corpsBalle;
-    private float angleVisée;
+    private const float ReculQueue = 0.015f;
+    private const float VolumeTirMin = 0.2f;
+
+    private Rigidbody rbBalle;
     private float angleInitial;
+    private float angleVisee;
     private float forceTir;
-    private bool chargementEnCours;
+    private bool queueVisible;
+    private bool enChargement;
 
-    private void OnEnable()
-    {
-        if (actionRotation != null)
-            actionRotation.action.Enable();
-
-        if (actionTir != null)
-            actionTir.action.Enable();
-    }
-
-    private void OnDisable()
-    {
-        if (actionRotation != null)
-            actionRotation.action.Disable();
-
-        if (actionTir != null)
-            actionTir.action.Disable();
-    }
+    private Vector3 DirectionTir => Quaternion.AngleAxis(angleInitial + angleVisee, Vector3.up) * Vector3.right;
 
     private void Awake()
     {
         angleInitial = transform.eulerAngles.y;
+        rbBalle = balleBlanche.GetComponent<Rigidbody>();
+        pivotQueue.SetActive(false);
+    }
 
-        if (balleBlanche != null)
-            corpsBalle = balleBlanche.GetComponent<Rigidbody>();
+    private void OnEnable()
+    {
+        actionRotation.action.Enable();
+        actionTir.action.Enable();
+    }
 
-        if (corpsBalle == null)
-            Debug.LogError("Joueur : Rigidbody de la balle blanche introuvable.", this);
-
-        if (pivotQueue == null)
-            Debug.LogError("Joueur : pivot de la queue non assigné.", this);
+    private void OnDisable()
+    {
+        actionRotation.action.Disable();
+        actionTir.action.Disable();
     }
 
     private void Update()
     {
-        if (corpsBalle == null || pivotQueue == null)
+        bool peutTirer = GestionnaireJeu.Instance.PeutTirer;
+        if (peutTirer != queueVisible)
+            ShowQueue(peutTirer);
+
+        if (!peutTirer)
             return;
 
-        ActualiserEtatJeu();
-
-        if (corpsBalle.linearVelocity.sqrMagnitude > seuilArret * seuilArret)
-            return;
-
-        if (GestionnaireJeu.Instance != null &&
-            !GestionnaireJeu.Instance.peutJouer)
-            return;
-
-        GererVisée();
-        GererChargementTir();
-        ActualiserTransformQueue();
+        Viser();
+        Charger();
+        PlacerQueue();
     }
 
-    private void ActualiserEtatJeu()
+    private void ShowQueue(bool visible)
     {
-        bool balleEnMouvement =
-            corpsBalle.linearVelocity.sqrMagnitude >
-            seuilArret * seuilArret;
-
-        pivotQueue.SetActive(!balleEnMouvement);
-
-        if (GestionnaireJeu.Instance != null)
-            GestionnaireJeu.Instance.peutJouer = !balleEnMouvement;
-
-        if (balleEnMouvement)
-        {
-            chargementEnCours = false;
-            forceTir = 0f;
-        }
-    }
-
-    private void GererVisée()
-    {
-        if (actionRotation == null)
-            return;
-
-        float directionRotation =
-            actionRotation.action.ReadValue<float>();
-
-        angleVisée = Mathf.Repeat(
-            angleVisée + directionRotation * vitesseRotation * Time.deltaTime,
-            360f
-        );
-    }
-
-    private void GererChargementTir()
-    {
-        if (actionTir == null)
-            return;
-
-        if (actionTir.action.WasPressedThisFrame())
-        {
-            chargementEnCours = true;
-            forceTir = 0f;
-        }
-
-        if (chargementEnCours && actionTir.action.IsPressed())
-        {
-            forceTir = Mathf.Min(
-                forceTir + vitesseChargement * Time.deltaTime,
-                forceMaximale
-            );
-        }
-
-        if (chargementEnCours && actionTir.action.WasReleasedThisFrame())
-        {
-            ExecuterTir();
-            chargementEnCours = false;
-        }
-    }
-
-    private Vector3 CalculerDirectionTir()
-    {
-        float angleTotal = angleInitial + angleVisée;
-
-        return Quaternion.AngleAxis(angleTotal, Vector3.up) * Vector3.right;
-    }
-
-    private void ExecuterTir()
-    {
-        Vector3 direction = CalculerDirectionTir();
-
-        corpsBalle.AddForce(
-            direction * forceTir,
-            ForceMode.Impulse
-        );
-
+        queueVisible = visible;
+        pivotQueue.SetActive(visible);
+        enChargement = false;
         forceTir = 0f;
     }
 
-    private void ActualiserTransformQueue()
+    private void Viser()
     {
-        Vector3 direction = CalculerDirectionTir();
+        float rotation = actionRotation.action.ReadValue<float>();
+        angleVisee = Mathf.Repeat(angleVisee + rotation * vitesseRotation * Time.deltaTime, 360f);
+    }
 
-        Quaternion rotationVisée =
-            Quaternion.LookRotation(direction, Vector3.up);
+    private void Charger()
+    {
+        InputAction tir = actionTir.action;
 
-        pivotQueue.transform.rotation =
-            rotationVisée * Quaternion.Euler(decalageRotationQueue);
+        if (tir.WasPressedThisFrame())
+        {
+            enChargement = true;
+            forceTir = 0f;
+        }
 
-        pivotQueue.transform.position =
-            balleBlanche.transform.position;
+        if (!enChargement)
+            return;
 
-        meshQueue.transform.localPosition = new Vector3(0, 0, decalagePositionQueue + (forceTir * 0.015f));
+        if (tir.IsPressed())
+            forceTir = Mathf.Min(forceTir + vitesseChargement * Time.deltaTime, forceMaximale);
 
+        if (tir.WasReleasedThisFrame())
+            Tirer();
+    }
+
+    private void Tirer()
+    {
+        GestionnaireJeu.Instance.DebutTir();
+        rbBalle.AddForce(DirectionTir * forceTir, ForceMode.Impulse);
+        GestionnaireAudio.PlayTir(Mathf.Lerp(VolumeTirMin, 1f, forceTir / forceMaximale));
+
+        enChargement = false;
+        forceTir = 0f;
+    }
+
+    private void PlacerQueue()
+    {
+        Quaternion rotation = Quaternion.LookRotation(DirectionTir, Vector3.up) * Quaternion.Euler(decalageRotationQueue);
+        pivotQueue.transform.SetPositionAndRotation(balleBlanche.transform.position, rotation);
+        meshQueue.transform.localPosition = new Vector3(0f, 0f, decalagePositionQueue + forceTir * ReculQueue);
     }
 }
