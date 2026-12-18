@@ -55,6 +55,26 @@ public class PhysiqueBalle : MonoBehaviour
         return true;
     }
 
+    // Melanger le rack 8 reste au centre
+    public static void Melanger()
+    {
+        List<PhysiqueBalle> rack = balles.FindAll(balle => balle.Type == TypeBalle.Pleine || balle.Type == TypeBalle.Rayee);
+        for (int i = rack.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            Vector3 position = rack[i].transform.position;
+            rack[i].Placer(rack[j].transform.position);
+            rack[j].Placer(position);
+        }
+    }
+
+    // Bouger transform et rb
+    private void Placer(Vector3 position)
+    {
+        transform.position = position;
+        rb.position = position;
+    }
+
     // Replacer au point de depart
     public void Respawn()
     {

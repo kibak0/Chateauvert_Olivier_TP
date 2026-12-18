@@ -24,6 +24,7 @@ public class GestionnaireJeu : MonoBehaviour
 
     private void Start()
     {
+        PhysiqueBalle.Melanger();
         blanche = PhysiqueBalle.Get(TypeBalle.Blanche);
         huit = PhysiqueBalle.Get(TypeBalle.Huit);
         LockCurseur(true);
