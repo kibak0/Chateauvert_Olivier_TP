@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class GestionnaireAudio : MonoBehaviour
@@ -21,21 +20,15 @@ public class GestionnaireAudio : MonoBehaviour
 
     private static GestionnaireAudio instance;
 
-    private readonly AudioSource[] sources = new AudioSource[8]; // Plusieurs sons en meme temps
+    // Plusieurs sources pour jouer des sons en meme temps avec pitch different
+    private readonly AudioSource[] sources = new AudioSource[8];
     private int prochaineSource;
 
     private void Awake()
     {
-        if (instance != null)
-        {
-            Destroy(gameObject);
-            return;
-        }
-
+        // Musique / ambiance
         instance = this;
-        DontDestroyOnLoad(gameObject);
 
-        // Creer les sources
         for (int i = 0; i < sources.Length; i++)
             sources[i] = gameObject.AddComponent<AudioSource>();
 
@@ -52,22 +45,23 @@ public class GestionnaireAudio : MonoBehaviour
 
     private static AudioClip GetRandomClip(AudioClip[] clips)
     {
-        if (clips == null || clips.Length == 0)
+        if (clips.Length == 0)
             return null;
-
         return clips[Random.Range(0, clips.Length)];
     }
 
     // Play un son, pitch random pour les SFX
     private static void Play(AudioClip clip, float volume, bool varierPitch)
     {
-        if (instance == null || clip == null || volume <= 0f)
+        if (clip == null || volume <= 0f)
             return;
 
         AudioSource source = instance.sources[instance.prochaineSource];
         instance.prochaineSource = (instance.prochaineSource + 1) % instance.sources.Length;
 
-        source.pitch = varierPitch ? 1f + Random.Range(-VariationPitch, VariationPitch) : 1f;
+        source.pitch = 1f;
+        if (varierPitch)
+            source.pitch += Random.Range(-VariationPitch, VariationPitch);
         source.PlayOneShot(clip, volume);
     }
 

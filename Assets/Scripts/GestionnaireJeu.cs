@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 public class GestionnaireJeu : MonoBehaviour
@@ -9,11 +8,9 @@ public class GestionnaireJeu : MonoBehaviour
 
     public Regles Regles { get; } = new Regles();
     public bool PeutTirer { get; private set; }
-    public event Action<ResultatTir> FinTir;
 
     private PhysiqueBalle blanche;
     private PhysiqueBalle huit;
-
     private Tir tir;
     private float timerTir;
 
@@ -51,7 +48,7 @@ public class GestionnaireJeu : MonoBehaviour
                 TerminerTir();
         }
 
-        PeutTirer = tir == null && toutStop && !Regles.PartieTerminee;
+        PeutTirer = tir == null && toutStop;
     }
 
     public void DebutTir()
@@ -95,8 +92,7 @@ public class GestionnaireJeu : MonoBehaviour
             GestionnaireAudio.PlayTourJoueur();
         }
 
-        // Notif l'interface
-        FinTir?.Invoke(resultat);
+        InterfaceJeu.Instance.AfficherResultat(resultat);
     }
 
     private static void LockCurseur(bool locked)

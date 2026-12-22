@@ -9,10 +9,7 @@ public class DetectionCorner : MonoBehaviour
             return;
 
         GestionnaireAudio.PlayEmpoche();
-
-        if (other.TryGetComponent(out PhysiqueBalle balle))
-            GestionnaireJeu.Instance.OnEmpoche(balle);
-
+        GestionnaireJeu.Instance.OnEmpoche(other.GetComponent<PhysiqueBalle>());
         other.gameObject.SetActive(false);
     }
 }

@@ -4,6 +4,8 @@ using UnityEngine.UI;
 
 public class InterfaceJeu : MonoBehaviour
 {
+    public static InterfaceJeu Instance { get; private set; }
+
     [Header("Textes")]
     [SerializeField] private Text[] joueurs = new Text[2];
     [SerializeField] private Text message;
@@ -19,24 +21,16 @@ public class InterfaceJeu : MonoBehaviour
 
     private const float DureeFade = 0.5f;
 
-    private GestionnaireJeu jeu;
     private Regles regles;
     private float timerMessage;
 
     private void Start()
     {
-        jeu = GestionnaireJeu.Instance;
-        regles = jeu.Regles;
-        jeu.FinTir += AfficherResultat;
-
+        Instance = this;
+        regles = GestionnaireJeu.Instance.Regles;
         ecranFin.SetActive(false);
         UpdateJoueurs();
         AfficherMessage($"{NomJoueur(regles.JoueurActif)} casse");
-    }
-
-    private void OnDestroy()
-    {
-        jeu.FinTir -= AfficherResultat;
     }
 
     private void Update()
@@ -49,11 +43,11 @@ public class InterfaceJeu : MonoBehaviour
         }
     }
 
-    private void AfficherResultat(ResultatTir resultat)
+    public void AfficherResultat(ResultatTir resultat)
     {
         UpdateJoueurs();
 
-        if (resultat.Issue == IssueTir.FinPartie)
+        if (regles.PartieTerminee)
             AfficherFin(resultat.RaisonFin);
         else if (resultat.Faute == Faute.BlancheEmpochee)
             AfficherMessage("Faute · blanche empochée");
@@ -107,6 +101,12 @@ public class InterfaceJeu : MonoBehaviour
     public void Rejouer()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    // Bouton Menu
+    public void Menu()
+    {
+        SceneManager.LoadScene("MainMenuScene");
     }
 
     private static void SetAlpha(Text texte, float alpha)

@@ -28,7 +28,6 @@ public class Joueur : MonoBehaviour
     private float angleInitial;
     private float angleVisee;
     private float forceTir;
-    private bool queueVisible;
     private bool enChargement;
 
     private Vector3 DirectionTir => Quaternion.AngleAxis(angleInitial + angleVisee, Vector3.up) * Vector3.right;
@@ -54,8 +53,9 @@ public class Joueur : MonoBehaviour
 
     private void Update()
     {
+        // Queue visible seulement quand on peut tirer
         bool peutTirer = GestionnaireJeu.Instance.PeutTirer;
-        if (peutTirer != queueVisible)
+        if (peutTirer != pivotQueue.activeSelf)
             ShowQueue(peutTirer);
 
         if (!peutTirer)
@@ -68,7 +68,6 @@ public class Joueur : MonoBehaviour
 
     private void ShowQueue(bool visible)
     {
-        queueVisible = visible;
         pivotQueue.SetActive(visible);
         enChargement = false;
         forceTir = 0f;
@@ -80,6 +79,7 @@ public class Joueur : MonoBehaviour
         angleVisee = Mathf.Repeat(angleVisee + rotation * vitesseRotation * Time.deltaTime, 360f);
     }
 
+    // Garder appuye pour charge / relacher pour tir
     private void Charger()
     {
         InputAction tir = actionTir.action;

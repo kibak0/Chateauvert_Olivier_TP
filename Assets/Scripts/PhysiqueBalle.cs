@@ -34,7 +34,7 @@ public class PhysiqueBalle : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        Type = TypeDuNumero(NumeroDuNom(name));
+        Type = TypeDuNom(name);
         positionDepart = transform.position;
 
         rayon = GetComponent<SphereCollider>().radius * transform.lossyScale.x;
@@ -104,17 +104,18 @@ public class PhysiqueBalle : MonoBehaviour
         return true;
     }
 
-    private static int NumeroDuNom(string nom)
+    private static TypeBalle TypeDuNom(string nom)
     {
-        int separateur = nom.LastIndexOf('_');
-        return separateur >= 0 && int.TryParse(nom.Substring(separateur + 1), out int n) ? n : 0;
-    }
+        int.TryParse(nom.Substring(nom.LastIndexOf('_') + 1), out int numero);
 
-    private static TypeBalle TypeDuNumero(int n) =>
-        n == 8 ? TypeBalle.Huit
-        : n >= 1 && n <= 7 ? TypeBalle.Pleine
-        : n >= 9 && n <= 15 ? TypeBalle.Rayee
-        : TypeBalle.Blanche;
+        if (numero == 8)
+            return TypeBalle.Huit;
+        if (numero >= 9)
+            return TypeBalle.Rayee;
+        if (numero >= 1)
+            return TypeBalle.Pleine;
+        return TypeBalle.Blanche;
+    }
 
     private void FixedUpdate()
     {
@@ -198,7 +199,10 @@ public class PhysiqueBalle : MonoBehaviour
     }
 
     // Volume selon la vitesse
-    private float VolumeChoc(float vitesse) =>
-        vitesse < vitesseChocMin ? 0f
-        : Mathf.Lerp(VolumeChocMin, 1f, Mathf.InverseLerp(vitesseChocMin, vitesseChocMax, vitesse));
+    private float VolumeChoc(float vitesse)
+    {
+        if (vitesse < vitesseChocMin)
+            return 0f;
+        return Mathf.Lerp(VolumeChocMin, 1f, Mathf.InverseLerp(vitesseChocMin, vitesseChocMax, vitesse));
+    }
 }

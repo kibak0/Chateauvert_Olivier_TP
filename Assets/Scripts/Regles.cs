@@ -3,7 +3,6 @@ using System.Collections.Generic;
 public enum TypeBalle { Blanche, Pleine, Rayee, Huit }
 public enum Groupe { Aucun, Pleines, Rayees }
 public enum Faute { Aucune, BlancheEmpochee, AucuneBalleTouchee }
-public enum IssueTir { Rejoue, TourPasse, FinPartie }
 
 // Infos du tir
 public class Tir
@@ -16,7 +15,6 @@ public class Tir
 // Resultat du tir
 public struct ResultatTir
 {
-    public IssueTir Issue;
     public Faute Faute;
     public bool GroupesAssignes;
     public bool ReplacerHuit;
@@ -26,7 +24,7 @@ public struct ResultatTir
 // Regles
 public class Regles
 {
-    public const int BallesParGroupe = 7;
+    private const int BallesParGroupe = 7;
 
     public int JoueurActif { get; private set; }
     public int Gagnant { get; private set; } = -1;
@@ -42,13 +40,7 @@ public class Regles
 
     public ResultatTir Evaluer(Tir tir)
     {
-        var resultat = new ResultatTir();
-        if (PartieTerminee)
-        {
-            resultat.Issue = IssueTir.FinPartie;
-            return resultat;
-        }
-
+        ResultatTir resultat = new ResultatTir();
         bool casse = !casseFaite;
         bool surLaHuit = SurLaHuit(JoueurActif); // Avant ce tir
         casseFaite = true;
@@ -60,9 +52,11 @@ public class Regles
                 restantes[(int)groupe]--;
         }
 
-        resultat.Faute = tir.BlancheEmpochee ? Faute.BlancheEmpochee
-                       : !tir.BalleTouchee ? Faute.AucuneBalleTouchee
-                       : Faute.Aucune;
+        if (tir.BlancheEmpochee)
+            resultat.Faute = Faute.BlancheEmpochee;
+        else if (!tir.BalleTouchee)
+            resultat.Faute = Faute.AucuneBalleTouchee;
+
         bool sansFaute = resultat.Faute == Faute.Aucune;
         bool huitEmpochee = tir.Empochees.Contains(TypeBalle.Huit);
 
@@ -71,10 +65,13 @@ public class Regles
         {
             bool victoire = surLaHuit && sansFaute;
             Gagnant = victoire ? JoueurActif : 1 - JoueurActif;
-            resultat.Issue = IssueTir.FinPartie;
-            resultat.RaisonFin = victoire ? "La 8 est empochée."
-                               : !surLaHuit ? "La 8 a été empochée trop tôt."
-                               : "La 8 a été empochée avec une faute.";
+
+            if (victoire)
+                resultat.RaisonFin = "La 8 est empochée.";
+            else if (!surLaHuit)
+                resultat.RaisonFin = "La 8 a été empochée trop tôt.";
+            else
+                resultat.RaisonFin = "La 8 a été empochée avec une faute.";
             return resultat;
         }
         resultat.ReplacerHuit = huitEmpochee;
@@ -83,15 +80,9 @@ public class Regles
             resultat.GroupesAssignes = AssignerGroupes(tir);
 
         bool rejoue = sansFaute && (casse ? tir.Empochees.Count > 0 : EmpocheSonGroupe(tir));
-        if (rejoue)
-        {
-            resultat.Issue = IssueTir.Rejoue;
-        }
-        else
-        {
-            resultat.Issue = IssueTir.TourPasse;
+        if (!rejoue)
             JoueurActif = 1 - JoueurActif;
-        }
+
         return resultat;
     }
 
@@ -114,11 +105,23 @@ public class Regles
     private bool EmpocheSonGroupe(Tir tir)
     {
         Groupe groupe = groupes[JoueurActif];
-        return groupe != Groupe.Aucun && tir.Empochees.Exists(type => GroupeDuType(type) == groupe);
+        if (groupe == Groupe.Aucun)
+            return false;
+
+        foreach (TypeBalle type in tir.Empochees)
+        {
+            if (GroupeDuType(type) == groupe)
+                return true;
+        }
+        return false;
     }
 
-    private static Groupe GroupeDuType(TypeBalle type) =>
-        type == TypeBalle.Pleine ? Groupe.Pleines
-        : type == TypeBalle.Rayee ? Groupe.Rayees
-        : Groupe.Aucun;
+    private static Groupe GroupeDuType(TypeBalle type)
+    {
+        if (type == TypeBalle.Pleine)
+            return Groupe.Pleines;
+        if (type == TypeBalle.Rayee)
+            return Groupe.Rayees;
+        return Groupe.Aucun;
+    }
 }
